@@ -5,7 +5,8 @@ const num = (v, d) => (v !== undefined && v !== '' && !Number.isNaN(Number(v)) ?
 
 module.exports = {
   BASE_SCORES: { High: 100, Medium: 60, Low: 30 },
-  AGING_POINTS_PER_DAY: num(process.env.AGING_POINTS_PER_DAY, 10),
+  // Kept small so aging nudges old complaints up without overriding the problem's own severity
+  AGING_POINTS_PER_DAY: num(process.env.AGING_POINTS_PER_DAY, 2),
   // Aging stops growing after this many days so very old items cannot grow without bound
   AGING_MAX_DAYS: num(process.env.AGING_MAX_DAYS, 30),
   SENSITIVE_LOCATION_BONUS: 20,

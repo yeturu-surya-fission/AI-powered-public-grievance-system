@@ -38,6 +38,7 @@
 .score-seg.score-base, .score-dot.score-base { background: #6366f1; }
 .score-seg.score-aging, .score-dot.score-aging { background: #f59e0b; }
 .score-seg.score-loc, .score-dot.score-loc { background: #14b8a6; }
+.score-seg.score-severity, .score-dot.score-severity { background: #ef4444; }
 .score-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; font-size: var(--font-size-sm); color: var(--color-text-muted); }
 .score-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .score-legend strong { margin-left: auto; color: var(--color-text); }

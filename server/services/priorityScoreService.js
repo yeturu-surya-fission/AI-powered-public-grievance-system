@@ -1,10 +1,21 @@
 /**
  * Dynamic Priority Score Service
- * Computes: BasePriorityScore + AgingScore + LocationBonus
- * Ensures fairness: low-priority complaints rise over time; sensitive locations get bonus.
+ * Computes: BasePriorityScore + ProblemSeverity + AgingScore + LocationBonus
+ * - Base: tier of the complaint (High/Medium/Low)
+ * - Problem severity: per-complaint points from what the problem actually is (see classificationRules)
+ * - Aging: small per-day increase so old complaints are not forgotten
+ * - Location: bonus for sensitive places
  */
 
 const { BASE_SCORES, AGING_POINTS_PER_DAY, AGING_MAX_DAYS, SENSITIVE_LOCATION_BONUS } = require('../config/scoring');
+const { problemSeverity } = require('./classificationRules');
+
+/**
+ * Problem severity from the complaint text and location (computed here, so existing complaints pick it up too)
+ */
+function getProblemSeverity(complaint) {
+  return problemSeverity(complaint.complaintText || '', complaint.location || '');
+}
 
 /**
  * Get base score from basePriority (or legacy priority)
@@ -25,7 +36,7 @@ function getDaysPending(complaint) {
 }
 
 /**
- * Aging score: +10 per full day unresolved. Prevents starvation of low/medium.
+ * Aging score: AGING_POINTS_PER_DAY per full day unresolved (capped at AGING_MAX_DAYS).
  */
 function getAgingScore(complaint) {
   if (complaint.status === 'Resolved') return 0;
@@ -47,15 +58,18 @@ function getLocationBonus(complaint) {
  */
 function calculatePriorityScore(complaint) {
   const baseScore = getBaseScore(complaint);
+  const severity = getProblemSeverity(complaint);
   const agingScore = getAgingScore(complaint);
   const locationBonus = getLocationBonus(complaint);
-  const total = baseScore + agingScore + locationBonus;
+  const total = Math.max(0, baseScore + severity.points + agingScore + locationBonus);
 
   const daysPending = getDaysPending(complaint);
   const explanation = {
     aiReason: complaint.priorityReason || 'Classified by system.',
     basePriority: complaint.basePriority || complaint.priority,
     baseScore,
+    severityScore: severity.points,
+    severitySignals: severity.signals,
     agingScore,
     agingDays: complaint.status === 'Resolved' ? 0 : daysPending,
     locationBonus: locationBonus > 0 ? SENSITIVE_LOCATION_BONUS : 0,
@@ -66,6 +80,7 @@ function calculatePriorityScore(complaint) {
   };
 
   if (explanation.aiReason) explanation.summary.push(explanation.aiReason);
+  if (severity.points !== 0) explanation.summary.push(`${severity.points > 0 ? '+' : ''}${severity.points} points (problem severity: ${severity.signals.map((s) => s.label).join(', ') || 'no severity signals'}).`);
   if (agingScore > 0) explanation.summary.push(`+${agingScore} points (${daysPending} day(s) pending${daysPending > AGING_MAX_DAYS ? `, aging capped at ${AGING_MAX_DAYS} days` : ''}).`);
   if (locationBonus > 0) explanation.summary.push(`+${locationBonus} points (sensitive location).`);
   if (explanation.escalatedByRules) explanation.summary.push('Priority increased by rules (safety/duration/location).');

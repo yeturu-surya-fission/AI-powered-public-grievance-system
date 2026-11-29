@@ -222,6 +222,9 @@ const ComplaintDetail = () => {
             {complaint.priorityExplanation ? (
               <div className="priority-explanation">
                 <p className="detail-ai-reason"><strong>AI reason:</strong> {complaint.priorityExplanation.aiReason || complaint.priorityReason}</p>
+                {complaint.priorityExplanation.severityScore !== 0 && (
+                  <p className="detail-explanation-line"><strong>Problem severity:</strong> {complaint.priorityExplanation.severityScore > 0 ? '+' : ''}{complaint.priorityExplanation.severityScore} points ({(complaint.priorityExplanation.severitySignals || []).map((s) => s.label).join(', ') || 'no severity signals'}).</p>
+                )}
                 {complaint.priorityExplanation.agingDays > 0 && complaint.status !== 'Resolved' && (
                   <p className="detail-explanation-line"><strong>Time-based escalation:</strong> +{complaint.priorityExplanation.agingScore} points ({complaint.priorityExplanation.agingDays} day(s) pending).</p>
                 )}
@@ -237,6 +240,7 @@ const ComplaintDetail = () => {
                     const total = e.finalScore || 1;
                     const parts = [
                       { k: 'base', label: 'Base', v: e.baseScore },
+                      { k: 'severity', label: 'Problem', v: e.severityScore },
                       { k: 'aging', label: 'Age', v: e.agingScore },
                       { k: 'loc', label: 'Location', v: e.locationBonus }
                     ].filter((p) => p.v > 0);

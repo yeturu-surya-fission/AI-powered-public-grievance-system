@@ -7,7 +7,7 @@ AI-powered grievance prioritisation: citizens report civic issues, **Google Gemi
 ## How it works
 
 1. **Classification** – Gemini reads the complaint text (and photo, if attached) and returns department, base priority, reason and confidence using a JSON schema. Whole-word rules then adjust it (safety words → High, sensitive locations, long-standing issues). If Gemini is down or unsure, a keyword fallback is used and the complaint is flagged **Needs review**.
-2. **Scoring** – `score = base (High 100 / Medium 60 / Low 30) + aging (+10/day, capped at 30 days) + sensitive-location bonus (+20)`. Tunable in [server/config/scoring.js](server/config/scoring.js) or via env.
+2. **Scoring** – `score = base (High 100 / Medium 60 / Low 30) + problem severity (−10 to +60, from what the problem is: life-safety, fire/accident, vulnerable people, health, wide impact, blocked access; minor/cosmetic wording lowers it) + aging (+2/day, capped at 30 days) + sensitive-location bonus (+20)`. Each complaint gets its own score. Tunable in [server/config/scoring.js](server/config/scoring.js) and [server/services/classificationRules.js](server/services/classificationRules.js), or via env.
 3. **Daily plan** – each department gets a recommended 2 High / 1 Medium / 2 Low plan.
 4. **Escalation** – runs automatically (hourly cron + at startup) and on demand from the admin page. Pending > 48h with no response, High priority > 24h with no update, or In Progress with no update for 5 days.
 5. **Roles & JWT** – citizen, official (department-scoped), admin. Tokens expire per `JWT_EXPIRES_IN` (default 1 day).
